@@ -2,10 +2,11 @@ services:
   backend:
     build:
       context: .
-      dockerfile: Dockerfile
+      dockerfile: dockerfile
     container_name: engineering-calculators-backend
     restart: unless-stopped
-    env_file:
-      - .env
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
     ports:
       - "127.0.0.1:3009:3000"
