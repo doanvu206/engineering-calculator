@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Instrumentation &amp; Control Engineering Calculators</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --border-light: #e2e8f0;
+      --primary: #0f4c81;
+      --primary-hover: #0a365c;
+      --accent: #0284c7;
+      --input-bg: #fffbeb;
+      --input-border: #f59e0b;
+      --out-bg: #eff6ff;
+      --out-text: #1e3a8a;
+      --text: #1e293b;
+      --muted: #64748b;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 14px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      animation: headerIn 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 600;
+      letter-spacing: 0.2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+    }
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: rgba(255,255,255,0.12);
+      padding: 5px 10px;
+      border-radius: 6px;
+    }
+    .dot-in, .dot-out {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      vertical-align: middle;
+      margin-right: 4px;
+    }
+    .dot-in { background: var(--input-bg); border: 1px solid var(--input-border); }
+    .dot-out { background: var(--out-bg); border: 1px solid #93c5fd; }
+
+    button.btn {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid #cbd5e1;
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-weight: 600;
+      cursor: pointer;
+      font-size: 13px;
+      transition: background 0.15s, transform 0.1s ease, box-shadow 0.15s;
+    }
+    button.btn:hover { background: #e2e8f0; box-shadow: 0 2px 6px rgba(15, 76, 129, 0.15); }
+    button.btn:active { transform: scale(0.96); }
+    button.btn-primary {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    button.btn-primary:hover { background: #0369a1; }
+    .btn:focus-visible, .tab-btn:focus-visible, .series-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .tab-bar {
+      display: flex;
+      overflow-x: auto;
+      background: #e2e8f0;
+      border-bottom: 2px solid var(--primary);
+      padding: 6px 12px 0;
+      gap: 4px;
+      animation: fadeIn 0.5s ease-out 0.05s both;
+    }
+    .tab-btn {
+      background: #cbd5e1;
+      border: none;
+      padding: 9px 15px;
+      border-radius: 6px 6px 0 0;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 13px;
+      color: #334155;
+      white-space: nowrap;
+      position: relative;
+      transition: all 0.22s cubic-bezier(0.4, 0, 0.2, 1);
+      transform: translateY(0);
+    }
+    .tab-btn:hover { background: #f8fafc; transform: translateY(-2px); }
+    .tab-btn:active { transform: translateY(0) scale(0.95); }
+    .tab-btn::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      bottom: 3px;
+      width: 0;
+      height: 2px;
+      border-radius: 2px;
+      background: currentColor;
+      transform: translateX(-50%);
+      transition: width 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .tab-btn.active { background: var(--primary); color: #fff; }
+    .tab-btn.active::after { width: 55%; }
+
+    main {
+      max-width: 1440px;
+      margin: 18px auto;
+      padding: 0 16px 40px;
+      animation: fadeIn 0.5s ease-out 0.1s both;
+    }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(430px, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+      margin-bottom: 18px;
+      transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+    .card:hover { box-shadow: 0 4px 14px rgba(15, 76, 129, 0.1); }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 15px;
+      color: var(--primary);
+      border-bottom: 1px solid var(--border-light);
+      padding-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .formula-note {
+      font-family: Consolas, Monaco, monospace;
+      font-size: 12px;
+      color: var(--muted);
+      background: #f8fafc;
+      padding: 6px 10px;
+      border-radius: 4px;
+      border-left: 3px solid var(--accent);
+      margin-bottom: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      border: 1px solid var(--border);
+      padding: 6px 8px;
+      text-align: left;
+    }
+    th {
+      background: #f8fafc;
+      font-weight: 600;
+      color: #334155;
+      text-align: center;
+    }
+    td.num, th.num { text-align: right; }
+    td.center, th.center { text-align: center; }
+    tbody tr { transition: background-color 0.15s ease; }
+    tbody tr:hover { background: #f8fafc; }
+
+    input[type="number"], input[type="text"] {
+      width: 100%;
+      padding: 5px 7px;
+      border: 1px solid var(--input-border);
+      background: var(--input-bg);
+      border-radius: 4px;
+      font-size: 13px;
+      font-family: Consolas, Monaco, monospace;
+      text-align: right;
+      color: #0f172a;
+      transition: border-color 0.15s, background 0.15s, box-shadow 0.15s;
+    }
+    input[type="text"].txt-left { text-align: left; }
+    input:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+      background: #fff;
+      box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+    }
+
+    .out-cell {
+      background: var(--out-bg);
+      color: var(--out-text);
+      font-family: Consolas, Monaco, monospace;
+      font-weight: 600;
+      text-align: right;
+    }
+    .table-scroll {
+      max-height: 560px;
+      overflow: auto;
+      border: 1px solid var(--border);
+    }
+    .table-scroll table { border: none; }
+    .table-scroll thead th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #e2e8f0;
+    }
+    .note-box {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      color: #92400e;
+      padding: 8px 12px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      margin-bottom: 12px;
+    }
+    .api-status {
+      font-size: 12px;
+      padding: 4px 10px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.15);
+    }
+    .api-status.ok { background: #166534; }
+    .api-status.err { background: #991b1b; }
+
+    /* Chart Styles (Client-side rendering) */
+    .chart-wrapper {
+      position: relative;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      padding: 8px;
+    }
+    .chart-selector-bar {
+      margin-top: 10px;
+      padding: 8px 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border-light);
+      border-radius: 6px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .chart-selector-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: #334155;
+    }
+    .chart-selector-buttons {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .series-btn {
+      background: #fff;
+      color: var(--primary);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .series-btn:hover {
+      background: #e2e8f0;
+      border-color: #94a3b8;
+    }
+    .series-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      box-shadow: 0 2px 5px rgba(15, 76, 129, 0.2);
+    }
+    .axis-picker-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .tab-panel.active.anim-right { animation: panelInRight 0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .tab-panel.active.anim-left  { animation: panelInLeft  0.34s cubic-bezier(0.22, 1, 0.36, 1); }
+    .tab-panel.active .card { animation: cardIn 0.4s cubic-bezier(0.22, 1, 0.36, 1) both; }
+    .tab-panel.active .card:nth-child(2) { animation-delay: 0.07s; }
+    .tab-panel.active .card:nth-child(3) { animation-delay: 0.14s; }
+    .out-cell.flash { animation: cellFlash 0.8s ease-out; }
+
+    @keyframes panelInRight {
+      from { opacity: 0; transform: translateX(32px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes panelInLeft {
+      from { opacity: 0; transform: translateX(-32px); }
+      to   { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: translateY(16px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes cellFlash {
+      0%   { background-color: #bfdbfe; }
+      100% { background-color: var(--out-bg); }
+    }
+    @keyframes headerIn {
+      from { opacity: 0; transform: translateY(-12px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to   { opacity: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Engineering Calibration &amp; Process Calculation Suite</h1>
+  <div class="header-actions">
+    <div class="legend">
+      <span><i class="dot-in"></i>Ô nhập liệu (Input)</span>
+      <span><i class="dot-out"></i>Kết quả từ server</span>
+    </div>
+    <span class="api-status" id="apiStatus">API: …</span>
+    <!--<button class="btn" onclick="resetAll()">Khôi phục mặc định</button>-->
+  </div>
+</header>
+
+<nav class="tab-bar" id="tabBar">
+  <button class="tab-btn active" data-tab="tab-range">Range Calib</button>
+  <button class="tab-btn" data-tab="tab-cv">Valve Cv Calculation</button>
+  <button class="tab-btn" data-tab="tab-error">Calibration Error Calculator</button>
+  <!--<button class="tab-btn" data-tab="tab-scale">Scale SCL_I</button>-->
+  <!--<button class="tab-btn" data-tab="tab-pf">Power Factor</button>-->
+  <button class="tab-btn" data-tab="tab-fc">Flow Compensation</button>
+  <button class="tab-btn" data-tab="tab-fcy">Flow Compensation (Yoko type)</button>
+  <button class="tab-btn" data-tab="tab-droop">Droop Mode</button>  
+</nav>
+
+<main>
+  <!-- ==================== TAB 1: RANGE CALIB ==================== -->
+  <section id="tab-range" class="tab-panel active">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Tham số dải đo (Range Parameters)</h2>
+        <table>
+          <thead>
+            <tr>
+              <th style="width:90px">Tham số</th>
+              <th>Mảng đo 1</th>
+              <th>Mảng đo 2</th>
+              <th>Mảng đo 3</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>HRP</strong></td>
+              <td><input type="number" step="any" id="rc_b3" oninput="scheduleCalc('range')"></td>
+              <td><input type="number" step="any" id="rc_c3" oninput="scheduleCalc('range')"></td>
+              <td><input type="number" step="any" id="rc_d3" oninput="scheduleCalc('range')"></td>
+            </tr>
+            <tr>
+              <td><strong>LRP</strong></td>
+              <td><input type="number" step="any" id="rc_b4" oninput="scheduleCalc('range')"></td>
+              <td><input type="number" step="any" id="rc_c4" oninput="scheduleCalc('range')"></td>
+              <td><input type="number" step="any" id="rc_d4" oninput="scheduleCalc('range')"></td>
+            </tr>
+            <tr>
+              <td><strong>a</strong> (Slope)</td>
+              <td class="center">—</td>
+              <td class="out-cell" id="rc_c5"></td>
+              <td class="out-cell" id="rc_d5"></td>
+            </tr>
+            <tr>
+              <td><strong>b</strong> (Offset)</td>
+              <td class="center">—</td>
+              <td class="out-cell" id="rc_c6"></td>
+              <td class="out-cell" id="rc_d6"></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <!-- ĐỒ THỊ TƯƠNG QUAN (VẼ TRỰC TIẾP CLIENT-SIDE) -->
+        <h2 style="margin-top: 20px;" id="rc_chart_title">Đồ thị tương quan: Mảng đo 1 vs Mảng đo 2</h2>
+        <div class="chart-wrapper">
+          <canvas id="rc_chart" width="520" height="300" style="width: 100%; height: auto; display: block;"></canvas>
+        </div>
+        <div class="chart-selector-bar" id="rc_series_bar">
+          <div class="axis-picker-group">
+            <span class="chart-selector-label">Trục X:</span>
+            <div class="chart-selector-buttons" id="rc_xaxis_buttons">
+              <button type="button" class="series-btn active" data-axis="x" data-series="1">Mảng đo 1</button>
+              <button type="button" class="series-btn" data-axis="x" data-series="2">Mảng đo 2</button>
+              <button type="button" class="series-btn" data-axis="x" data-series="3">Mảng đo 3</button>
+            </div>
+          </div>
+          <div class="axis-picker-group">
+            <span class="chart-selector-label">Trục Y:</span>
+            <div class="chart-selector-buttons" id="rc_yaxis_buttons">
+              <button type="button" class="series-btn" data-axis="y" data-series="1">Mảng đo 1</button>
+              <button type="button" class="series-btn active" data-axis="y" data-series="2">Mảng đo 2</button>
+              <button type="button" class="series-btn" data-axis="y" data-series="3">Mảng đo 3</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>
+          <span>Standard Input Conversion</span>
+          <button class="btn" onclick="clearRangeInputs()">Xóa dữ liệu</button>
+        </h2>
+        <div class="table-scroll">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:45px">#</th>
+                <th style="width:100px">Step</th>
+                <th style="width:120px">Giá trị mảng 1</th>
+                <th>Giá trị mảng 2</th>
+                <th>Giá trị mảng 3</th>
+              </tr>
+            </thead>
+            <tbody id="rc_std_body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 2: VALVE CV ==================== -->
+  <section id="tab-cv" class="tab-panel">
+    <div class="grid-2">
+      <div class="card">
+        <h2>Cv Flow Coefficient (GPM @ 1 psi drop) — Liquid</h2>
+        <!--<div class="formula-note">Cv = Q / √(ΔP / SG) &nbsp;|&nbsp; ΔP = P1 - P2</div>-->
+        <table>
+          <thead>
+            <tr><th style="width:90px">Ký hiệu</th><th>Mô tả</th><th style="width:150px">Giá trị</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Q</strong></td><td>Flow rate (US GPM)</td><td><input type="number" step="any" id="cv_liq_q" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>P1</strong></td><td>Upstream pressure (PSI)</td><td><input type="number" step="any" id="cv_liq_p1" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>P2</strong></td><td>Downstream pressure (PSI)</td><td><input type="number" step="any" id="cv_liq_p2" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>ΔP</strong></td><td>Pressure drop (P1 - P2) (PSI)</td><td class="out-cell" id="cv_liq_dp"></td></tr>
+            <tr><td><strong>SG</strong></td><td>Specific Gravity</td><td><input type="number" step="any" id="cv_liq_sg" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>Cv Liquid</strong></td><td>Cv = Q / √(ΔP / Gf)</td><td class="out-cell" id="cv_liq_res"></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="card">
+        <h2>Cv Flow Coefficient — Gas / Vapor</h2>
+        <!--<div class="formula-note">Cv = [Qg · √(G · T)] / [P1 · √(ΔP / (P1 - ΔP))]</div>-->
+        <table>
+          <thead>
+            <tr><th style="width:90px">Ký hiệu</th><th>Mô tả</th><th style="width:150px">Giá trị</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><strong>Qg</strong></td><td>Gas flow rate (SCFM)</td><td><input type="number" step="any" id="cv_gas_qg" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>G</strong></td><td>Specific gravity of gas (air = 1.0)</td><td><input type="number" step="any" id="cv_gas_g" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>T</strong></td><td>Absolute temperature (°R)</td><td><input type="number" step="any" id="cv_gas_t" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>P1</strong></td><td>Upstream absolute pressure (PSI)</td><td><input type="number" step="any" id="cv_gas_p1" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>P2</strong></td><td>Downstream absolute pressure (PSI)</td><td><input type="number" step="any" id="cv_gas_p2" oninput="scheduleCalc('cv')"></td></tr>
+            <tr><td><strong>ΔP</strong></td><td>Pressure drop across the valve (PSI)</td><td class="out-cell" id="cv_gas_dp"></td></tr>
+            <tr><td><strong>Cv Gas</strong></td><td>Calculated Valve Cv</td><td class="out-cell" id="cv_gas_res"></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 3: CALIBRATION ERROR ==================== -->
+  <section id="tab-error" class="tab-panel">
+    <div class="card" style="max-width:650px">
+      <h2>Calibration Error Calculator for Instruments</h2>
+      <!--<div class="formula-note">
+        Ideal Output = [(In - In_Low) / (In_High - In_Low)] × (Out_High - Out_Low) + Out_Low<br>
+        Error (%FS) = [(Measured - Ideal) / (Out_High - Out_Low)] × 100
+      </div>-->
+      <table>
+        <thead>
+          <tr><th>Thông số</th><th style="width:180px">Giá trị</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Input Value</td><td><input type="number" step="any" id="ce_in" oninput="scheduleCalc('error')"></td></tr>
+          <tr><td>Lower input value</td><td><input type="number" step="any" id="ce_in_low" oninput="scheduleCalc('error')"></td></tr>
+          <tr><td>Higher input value</td><td><input type="number" step="any" id="ce_in_high" oninput="scheduleCalc('error')"></td></tr>
+          <tr><td>Output value - Measured</td><td><input type="number" step="any" id="ce_out_meas" oninput="scheduleCalc('error')"></td></tr>
+          <tr><td>Lower output value</td><td><input type="number" step="any" id="ce_out_low" oninput="scheduleCalc('error')"></td></tr>
+          <tr><td>Higher output value</td><td><input type="number" step="any" id="ce_out_high" oninput="scheduleCalc('error')"></td></tr>
+          <tr><td><strong>Ideal output Value</strong></td><td class="out-cell" id="ce_ideal"></td></tr>
+          <tr><td><strong>Calibration error value</strong></td><td class="out-cell" id="ce_err_val"></td></tr>
+          <tr><td><strong>Calibration Error (%FS)</strong></td><td class="out-cell" id="ce_err_fs"></td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 4: SCALE SCL_I ==================== -->
+  <section id="tab-scale" class="tab-panel">
+    <div class="card" style="max-width:920px">
+      <h2>Scale SCL_I (Linear Scaling Chain: GCP → TCP → DCS → Reverse)</h2>
+      <div class="formula-note">
+        y = a·x + b &nbsp;với&nbsp; a = (Y2 - Y1) / (X2 - X1), &nbsp; b = Y1 - X1·a.
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">Nhóm</th>
+            <th style="width:130px">Biến</th>
+            <th>Stage 1: GCP - TCP (C)</th>
+            <th>Stage 2: TCP → DCS (D)</th>
+            <th>Stage 3: Reverse Scale (E)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td rowspan="5"><strong>Input</strong></td><td>X1</td>
+            <td><input type="number" step="any" id="sc_c3" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_d3" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_e3" oninput="scheduleCalc('scale')"></td>
+          </tr>
+          <tr><td>X2</td>
+            <td><input type="number" step="any" id="sc_c4" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_d4" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_e4" oninput="scheduleCalc('scale')"></td>
+          </tr>
+          <tr><td>Y1</td>
+            <td><input type="number" step="any" id="sc_c5" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_d5" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_e5" oninput="scheduleCalc('scale')"></td>
+          </tr>
+          <tr><td>Y2</td>
+            <td><input type="number" step="any" id="sc_c6" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_d6" oninput="scheduleCalc('scale')"></td>
+            <td><input type="number" step="any" id="sc_e6" oninput="scheduleCalc('scale')"></td>
+          </tr>
+          <tr><td><strong>In_Val_I</strong></td>
+            <td><input type="number" step="any" id="sc_c7" oninput="scheduleCalc('scale')"></td>
+            <td class="out-cell" id="sc_d7"></td>
+            <td class="out-cell" id="sc_e7"></td>
+          </tr>
+          <tr><td><strong>OUT</strong></td><td><strong>Cal_Out_R</strong></td>
+            <td class="out-cell" id="sc_c8"></td>
+            <td class="out-cell" id="sc_d8"></td>
+            <td class="out-cell" id="sc_e8"></td>
+          </tr>
+          <tr><td rowspan="7"><strong>Temp</strong></td><td>a1 = X2 - X1</td>
+            <td class="out-cell" id="sc_c9"></td><td class="out-cell" id="sc_d9"></td><td class="out-cell" id="sc_e9"></td>
+          </tr>
+          <tr><td>a2 = Y2 - Y1</td>
+            <td class="out-cell" id="sc_c10"></td><td class="out-cell" id="sc_d10"></td><td class="out-cell" id="sc_e10"></td>
+          </tr>
+          <tr><td>a = a2 / a1</td>
+            <td class="out-cell" id="sc_c11"></td><td class="out-cell" id="sc_d11"></td><td class="out-cell" id="sc_e11"></td>
+          </tr>
+          <tr><td>b1 = X1 · a</td>
+            <td class="out-cell" id="sc_c12"></td><td class="out-cell" id="sc_d12"></td><td class="out-cell" id="sc_e12"></td>
+          </tr>
+          <tr><td>b = Y1 - b1</td>
+            <td class="out-cell" id="sc_c13"></td><td class="out-cell" id="sc_d13"></td><td class="out-cell" id="sc_e13"></td>
+          </tr>
+          <tr><td>cal_tmp = In · a</td>
+            <td class="out-cell" id="sc_c14"></td><td class="out-cell" id="sc_d14"></td><td class="out-cell" id="sc_e14"></td>
+          </tr>
+          <tr><td>Cal_Out_Temp</td>
+            <td class="out-cell" id="sc_c18"></td><td class="out-cell" id="sc_d18"></td><td class="out-cell" id="sc_e18"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 5: POWER FACTOR ==================== -->
+  <section id="tab-pf" class="tab-panel">
+    <div class="card" style="max-width:760px">
+      <h2>Power Factor Scaling (GCP → TCP → DCS)</h2>
+      <div class="formula-note">
+        Trong Stage 2 (D7): <code>=IF(C7 &lt; 0, -1 - C8, 1 - C8)</code>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th style="width:90px">Nhóm</th>
+            <th style="width:140px">Biến</th>
+            <th>GCP → TCP (C)</th>
+            <th>TCP → DCS (D)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td rowspan="5"><strong>Input</strong></td><td>X1</td>
+            <td><input type="number" step="any" id="pf_c3" oninput="scheduleCalc('pf')"></td>
+            <td><input type="number" step="any" id="pf_d3" oninput="scheduleCalc('pf')"></td>
+          </tr>
+          <tr><td>X2</td>
+            <td><input type="number" step="any" id="pf_c4" oninput="scheduleCalc('pf')"></td>
+            <td><input type="number" step="any" id="pf_d4" oninput="scheduleCalc('pf')"></td>
+          </tr>
+          <tr><td>Y1</td>
+            <td><input type="number" step="any" id="pf_c5" oninput="scheduleCalc('pf')"></td>
+            <td><input type="number" step="any" id="pf_d5" oninput="scheduleCalc('pf')"></td>
+          </tr>
+          <tr><td>Y2</td>
+            <td><input type="number" step="any" id="pf_c6" oninput="scheduleCalc('pf')"></td>
+            <td><input type="number" step="any" id="pf_d6" oninput="scheduleCalc('pf')"></td>
+          </tr>
+          <tr><td><strong>In_Val_I</strong></td>
+            <td><input type="number" step="any" id="pf_c7" oninput="scheduleCalc('pf')"></td>
+            <td class="out-cell" id="pf_d7"></td>
+          </tr>
+          <tr><td><strong>OUT</strong></td><td><strong>Cal_Out_R</strong></td>
+            <td class="out-cell" id="pf_c8"></td>
+            <td class="out-cell" id="pf_d8"></td>
+          </tr>
+          <tr><td rowspan="7"><strong>Temp</strong></td><td>a1 = X2 - X1</td>
+            <td class="out-cell" id="pf_c9"></td><td class="out-cell" id="pf_d9"></td>
+          </tr>
+          <tr><td>a2 = Y2 - Y1</td>
+            <td class="out-cell" id="pf_c10"></td><td class="out-cell" id="pf_d10"></td>
+          </tr>
+          <tr><td>a = a2 / a1</td>
+            <td class="out-cell" id="pf_c11"></td><td class="out-cell" id="pf_d11"></td>
+          </tr>
+          <tr><td>b1 = X1 · a</td>
+            <td class="out-cell" id="pf_c12"></td><td class="out-cell" id="pf_d12"></td>
+          </tr>
+          <tr><td>b = Y1 - b1</td>
+            <td class="out-cell" id="pf_c13"></td><td class="out-cell" id="pf_d13"></td>
+          </tr>
+          <tr><td>cal_tmp = In · a</td>
+            <td class="out-cell" id="pf_c14"></td><td class="out-cell" id="pf_d14"></td>
+          </tr>
+          <tr><td>Cal_Out_Temp</td>
+            <td class="out-cell" id="pf_c18"></td><td class="out-cell" id="pf_d18"></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: FLOW COMPENSATION ==================== -->
+  <section id="tab-fc" class="tab-panel">
+    <div class="card">
+      <h2>1. Thiết lập dải đo &amp; Điều kiện thiết kế (Range &amp; Design Conditions)</h2>
+      <!--<div class="formula-note">
+        Công thức bù áp suất &amp; nhiệt độ (Standard Square-Root):<br>
+        <code>Flow_Comp (kg/h) = Flow_DP × √[ (PT_act × 0.98 × (TT_des + 273.15)) / (PT_des × 0.98 × (TT_act + 273.15)) ]</code>
+      </div>-->
+      <table style="max-width:850px">
+        <thead>
+          <tr>
+            <th style="width:90px">Tham số</th>
+            <th>DP (mmH2O)</th>
+            <th>mA</th>
+            <th>FT (kg/h)</th>
+            <th>TT (°C) Design</th>
+            <th>PT (kg/cm²) Design</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>URP</strong></td>
+            <td><input type="number" step="any" id="fc_b4" oninput="scheduleCalc('fc')"></td>
+            <td><input type="number" step="any" id="fc_c4" oninput="scheduleCalc('fc')"></td>
+            <td><input type="number" step="any" id="fc_d4" oninput="scheduleCalc('fc')"></td>
+            <td><input type="number" step="any" id="fc_e4" oninput="scheduleCalc('fc')"></td>
+            <td><input type="number" step="any" id="fc_f4" oninput="scheduleCalc('fc')"></td>
+          </tr>
+          <tr>
+            <td><strong>LRP</strong></td>
+            <td><input type="number" step="any" id="fc_b5" oninput="scheduleCalc('fc')"></td>
+            <td><input type="number" step="any" id="fc_c5" oninput="scheduleCalc('fc')"></td>
+            <td><input type="number" step="any" id="fc_d5" oninput="scheduleCalc('fc')"></td>
+            <td class="center">—</td>
+            <td class="center">—</td>
+          </tr>
+          <tr>
+            <td><strong>a</strong> (Slope)</td>
+            <td class="center">—</td>
+            <td class="out-cell" id="fc_c6"></td>
+            <td class="out-cell" id="fc_d6"></td>
+            <td class="center">—</td>
+            <td class="center">—</td>
+          </tr>
+          <tr>
+            <td><strong>b</strong> (Offset)</td>
+            <td class="center">—</td>
+            <td class="out-cell" id="fc_c7"></td>
+            <td class="out-cell" id="fc_d7"></td>
+            <td class="center">—</td>
+            <td class="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>2. Bảng tính lưu lượng bù nhiệt độ &amp; áp suất</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th style="width:105px">TT (°C) Actual</th>
+              <th style="width:105px">PT (kg/cm²) Actual</th>
+              <th style="width:105px">DP (mmH2O) Actual</th>
+              <th>mA Linear</th>
+              <th>mA Square Root</th>
+              <th>Flow base on DP (kg/h)</th>
+              <th>Flow Compensation (kg/h)</th>
+              <th>Flow Compensation (ton/h)</th>
+            </tr>
+          </thead>
+          <tbody id="fc_tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 7: FLOW COMPENSATION (YOKO TYPE) ==================== -->
+  <section id="tab-fcy" class="tab-panel">
+    <div class="card">
+      <h2>1. Thiết lập dải đo &amp; Điều kiện thiết kế — Yokogawa Type</h2>
+      <!--<div class="formula-note">
+        <code>Flow_Comp (kg/h) = Flow_DP × [ ((PT_act + 1.0332) / (PT_des + 1.0332)) × ((TT_des + 273.15) / (TT_act + 273.15)) ]</code>
+      </div>-->
+      <table style="max-width:850px">
+        <thead>
+          <tr>
+            <th style="width:90px">Tham số</th>
+            <th>DP (mmH2O)</th>
+            <th>mA</th>
+            <th>FT (kg/h)</th>
+            <th>TT (°C) Design (E4)</th>
+            <th>PT (kg/cm²) Design ($F$4)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>URP</strong></td>
+            <td><input type="number" step="any" id="fcy_b4" oninput="scheduleCalc('fcy')"></td>
+            <td><input type="number" step="any" id="fcy_c4" oninput="scheduleCalc('fcy')"></td>
+            <td><input type="number" step="any" id="fcy_d4" oninput="scheduleCalc('fcy')"></td>
+            <td><input type="number" step="any" id="fcy_e4_master" oninput="syncYokoE4()"></td>
+            <td><input type="number" step="any" id="fcy_f4" oninput="scheduleCalc('fcy')"></td>
+          </tr>
+          <tr>
+            <td><strong>LRP</strong></td>
+            <td><input type="number" step="any" id="fcy_b5" oninput="scheduleCalc('fcy')"></td>
+            <td><input type="number" step="any" id="fcy_c5" oninput="scheduleCalc('fcy')"></td>
+            <td><input type="number" step="any" id="fcy_d5" oninput="scheduleCalc('fcy')"></td>
+            <td class="center">—</td>
+            <td class="center">—</td>
+          </tr>
+          <tr>
+            <td><strong>a</strong> (Slope)</td>
+            <td class="center">—</td>
+            <td class="out-cell" id="fcy_c6"></td>
+            <td class="out-cell" id="fcy_d6"></td>
+            <td class="center">—</td>
+            <td class="center">—</td>
+          </tr>
+          <tr>
+            <td><strong>b</strong> (Offset)</td>
+            <td class="center">—</td>
+            <td class="out-cell" id="fcy_c7"></td>
+            <td class="out-cell" id="fcy_d7"></td>
+            <td class="center">—</td>
+            <td class="center">—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <h2>2. Bảng tính lưu lượng kiểu Yokogawa (50 điểm đo)</h2>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>STT</th>
+              <th style="width:95px">TT Design (E)</th>
+              <th style="width:95px">TT Actual (I)</th>
+              <th style="width:95px">PT Actual (J)</th>
+              <th style="width:95px">DP Actual (K)</th>
+              <th>mA Linear</th>
+              <th>mA Square Root</th>
+              <th>Flow base on DP (kg/h)</th>
+              <th>Flow Compensation (kg/h)</th>
+              <th>Flow Compensation (ton/h)</th>
+            </tr>
+          </thead>
+          <tbody id="fcy_tbody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 8: DROOP MODE ==================== -->
+  <section id="tab-droop" class="tab-panel">
+    <div class="card" style="max-width:790px">
+      <h2>Generator / Turbine Droop Mode Calculator</h2>
+      <!--<div class="formula-note">
+        No Load Freq = f_std × (1 + Droop) &nbsp;|&nbsp; Freq Setpoint = (P_out / P_max) × (f_noload - f_std)
+      </div>-->
+      <table>
+        <thead>
+          <tr><th>Thông số</th><th style="width:180px">Giá trị</th><th>Ghi chú / Công thức</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Droop (%) — nhập dạng thập phân (VD: 0.06125 = 6.125%)</td>
+            <td><input type="number" step="any" id="dr_droop" oninput="scheduleCalc('droop')"></td>
+            <td>Input (C2)</td>
+          </tr>
+          <tr>
+            <td>Standard Frequency Utility (Hz)</td>
+            <td><input type="number" step="any" id="dr_f_std" oninput="scheduleCalc('droop')"></td>
+            <td>Input (C3)</td>
+          </tr>
+          <tr>
+            <td>Rated Speed (RPM)</td>
+            <td><input type="number" step="any" id="dr_spd_rate" oninput="scheduleCalc('droop')"></td>
+            <td>Input (C4)</td>
+          </tr>
+          <tr>
+            <td><strong>No Load Frequency (Hz)</strong></td>
+            <td class="out-cell" id="dr_f_nl"></td>
+            <td><code>(C3 * C2) + C3</code></td>
+          </tr>
+          <tr>
+            <td><strong>50% Load Frequency (Hz)</strong></td>
+            <td class="out-cell" id="dr_f_50"></td>
+            <td><code>(C3 * (C2 / 2)) + C3</code></td>
+          </tr>
+          <tr>
+            <td><strong>Full Load Frequency (Hz)</strong></td>
+            <td class="out-cell" id="dr_f_fl"></td>
+            <td><code>= C3</code></td>
+          </tr>
+          <tr>
+            <td>Speed No Load (RPM)</td>
+            <td><input type="number" step="any" id="dr_spd_nl" oninput="scheduleCalc('droop')"></td>
+            <td>Input (C8)</td>
+          </tr>
+          <tr>
+            <td><strong>Speed 50% Load (RPM)</strong></td>
+            <td class="out-cell" id="dr_spd_50"></td>
+            <td><code>(C4 * (C2 / 2)) + C4</code></td>
+          </tr>
+          <tr>
+            <td><strong>Speed Full Load (RPM)</strong></td>
+            <td class="out-cell" id="dr_spd_fl"></td>
+            <td><code>= C4</code></td>
+          </tr>
+          <tr>
+            <td>Max Power Output (MW)</td>
+            <td><input type="number" step="any" id="dr_p_max" oninput="scheduleCalc('droop')"></td>
+            <td>Input (C11)</td>
+          </tr>
+          <tr>
+            <td>Power Output (MW) — <em>Input</em></td>
+            <td><input type="number" step="any" id="dr_p_out" oninput="scheduleCalc('droop')"></td>
+            <td>Input (C12)</td>
+          </tr>
+          <tr>
+            <td><strong>Frequency Setpoint (Hz)</strong></td>
+            <td class="out-cell" id="dr_f_sp"></td>
+            <td><code>(C12 / C11) * (C5 - C3)</code></td>
+          </tr>
+          <tr>
+            <td><strong>Frequency Setpoint Total (Hz)</strong></td>
+            <td class="out-cell" id="dr_f_sp_tot"></td>
+            <td><code>C3 + C13</code></td>
+          </tr>
+          <tr>
+            <td><strong>Speed Setpoint (RPM)</strong></td>
+            <td class="out-cell" id="dr_spd_sp"></td>
+            <td><code>(C12 / C11) * (C8 - C10)</code></td>
+          </tr>
+          <tr>
+            <td><strong>Speed Setpoint Total (RPM)</strong></td>
+            <td class="out-cell" id="dr_spd_sp_tot"></td>
+            <td><code>C4 + C15</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+
+<script src="/js/app.js"></script>
+
+<!-- CLIENT-SIDE CORRELATION CHART RENDERER (Không gửi về server) -->
+<script>
+  (function () {
+    let selectedXSeries = 1;
+    let selectedYSeries = 2;
+
+    function chartFmt(val, maxDec = 2) {
+      if (val === null || val === undefined || Number.isNaN(val) || !Number.isFinite(val)) return "";
+      return Number(val.toFixed(maxDec)).toString();
+    }
+
+    function readNumInput(id) {
+      const el = document.getElementById(id);
+      if (!el || el.value.trim() === "") return null;
+      const v = parseFloat(el.value);
+      return Number.isFinite(v) ? v : null;
+    }
+
+    function readNumCell(id) {
+      const el = document.getElementById(id);
+      if (!el) return null;
+      const txt = el.textContent.trim();
+      if (txt === "" || txt === "—" || txt === "ERR") return null;
+      const v = parseFloat(txt);
+      return Number.isFinite(v) ? v : null;
+    }
+
+    function getSeriesRangeBounds(seriesIdx, hrp1, lrp1, hrp2, lrp2, hrp3, lrp3) {
+      if (seriesIdx === 1) return { hrp: hrp1, lrp: lrp1 };
+      if (seriesIdx === 2) return { hrp: hrp2, lrp: lrp2 };
+      return { hrp: hrp3, lrp: lrp3 };
+    }
+
+    function updateAxisButtonStates() {
+      document.querySelectorAll("#rc_xaxis_buttons .series-btn").forEach(btn => {
+        const s = parseInt(btn.dataset.series, 10);
+        btn.classList.toggle("active", s === selectedXSeries);
+      });
+      document.querySelectorAll("#rc_yaxis_buttons .series-btn").forEach(btn => {
+        const s = parseInt(btn.dataset.series, 10);
+        btn.classList.toggle("active", s === selectedYSeries);
+      });
+    }
+
+    function drawRangeChart(xSeriesIdx, ySeriesIdx, xBounds, yBounds, points) {
+      const canvas = document.getElementById("rc_chart");
+      if (!canvas) return;
+      const ctx = canvas.getContext("2d");
+
+      const titleEl = document.getElementById("rc_chart_title");
+      if (titleEl) {
+        titleEl.textContent = `Đồ thị tương quan: Mảng đo ${xSeriesIdx} vs Mảng đo ${ySeriesIdx}`;
+      }
+
+      const dpr = window.devicePixelRatio || 1;
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width || 520;
+      const h = 300;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.scale(dpr, dpr);
+
+      ctx.clearRect(0, 0, w, h);
+
+      const pad = { top: 24, right: 24, bottom: 44, left: 88 };
+      const plotW = w - pad.left - pad.right;
+      const plotH = h - pad.top - pad.bottom;
+
+      const xHrp = xBounds ? xBounds.hrp : null;
+      const xLrp = xBounds ? xBounds.lrp : null;
+      const yHrp = yBounds ? yBounds.hrp : null;
+      const yLrp = yBounds ? yBounds.lrp : null;
+
+      let minX = (xHrp !== null && xLrp !== null) ? Math.min(xHrp, xLrp) : null;
+      let maxX = (xHrp !== null && xLrp !== null) ? Math.max(xHrp, xLrp) : null;
+      let minY = (yHrp !== null && yLrp !== null) ? Math.min(yHrp, yLrp) : null;
+      let maxY = (yHrp !== null && yLrp !== null) ? Math.max(yHrp, yLrp) : null;
+
+      if (minX === null || maxX === null || minY === null || maxY === null) {
+        if (points.length === 0) {
+          ctx.fillStyle = "#64748b";
+          ctx.font = "13px sans-serif";
+          ctx.textAlign = "center";
+          ctx.fillText(`Nhập HRP, LRP của Mảng đo ${xSeriesIdx} và Mảng đo ${ySeriesIdx} để hiển thị đồ thị`, w / 2, h / 2);
+          return;
+        }
+        const xs = points.map(p => p.x);
+        const ys = points.map(p => p.y);
+        minX = Math.min(...xs); maxX = Math.max(...xs);
+        minY = Math.min(...ys); maxY = Math.max(...ys);
+      }
+
+      if (minX === maxX) { minX -= 1; maxX += 1; }
+      if (minY === maxY) { minY -= 1; maxY += 1; }
+
+      const toPxX = x => pad.left + ((x - minX) / (maxX - minX)) * plotW;
+      const toPxY = y => pad.top + plotH - ((y - minY) / (maxY - minY)) * plotH;
+
+      // 1. Vẽ lưới (Grid) & nhãn chia độ
+      ctx.strokeStyle = "#e2e8f0";
+      ctx.fillStyle = "#64748b";
+      ctx.font = "11px Consolas, Monaco, monospace";
+      ctx.lineWidth = 1;
+
+      const steps = 5;
+      for (let i = 0; i <= steps; i++) {
+        const ratio = i / steps;
+        const valY = minY + ratio * (maxY - minY);
+        const py = toPxY(valY);
+        ctx.beginPath();
+        ctx.moveTo(pad.left, py);
+        ctx.lineTo(w - pad.right, py);
+        ctx.stroke();
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        ctx.fillText(chartFmt(valY, 2), pad.left - 8, py);
+
+        const valX = minX + ratio * (maxX - minX);
+        const px = toPxX(valX);
+        ctx.beginPath();
+        ctx.moveTo(px, pad.top);
+        ctx.lineTo(px, h - pad.bottom);
+        ctx.stroke();
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillText(chartFmt(valX, 2), px, h - pad.bottom + 8);
+      }
+
+      // 2. Khung trục tọa độ
+      ctx.strokeStyle = "#94a3b8";
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+      // Tên trục
+      ctx.fillStyle = "#0f4c81";
+      ctx.font = "bold 12px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(`Mảng đo ${xSeriesIdx}`, pad.left + plotW / 2, h - 14);
+
+      ctx.save();
+      ctx.translate(15, pad.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(`Mảng đo ${ySeriesIdx}`, 0, 0);
+      ctx.restore();
+
+      // Clip vùng vẽ
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(pad.left, pad.top, plotW, plotH);
+      ctx.clip();
+
+      // 3. Đường chuẩn tuyến tính từ (LRP_x, LRP_y) -> (HRP_x, HRP_y)
+      if (xHrp !== null && xLrp !== null && yHrp !== null && yLrp !== null) {
+        ctx.save();
+        ctx.strokeStyle = "#0284c7";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(toPxX(xLrp), toPxY(yLrp));
+        ctx.lineTo(toPxX(xHrp), toPxY(yHrp));
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. Các điểm dữ liệu
+      points.forEach(pt => {
+        const px = toPxX(pt.x);
+        const py = toPxY(pt.y);
+
+        ctx.beginPath();
+        ctx.arc(px, py, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#f59e0b";
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = "#0f4c81";
+        ctx.stroke();
+      });
+
+      ctx.restore();
+    }
+
+    function updateCorrelationChartFromDOM() {
+      const b3 = readNumInput("rc_b3"), c3 = readNumInput("rc_c3"), d3 = readNumInput("rc_d3");
+      const b4 = readNumInput("rc_b4"), c4 = readNumInput("rc_c4"), d4 = readNumInput("rc_d4");
+
+      const chartPoints = [];
+      for (let i = 0; i < 50; i++) {
+        const v1 = readNumInput(`rc_ma_${i}`);
+        const v2 = readNumCell(`rc_pct_${i}`);
+        const v3 = readNumCell(`rc_val_${i}`);
+
+        if (v1 === null && v2 === null && v3 === null) continue;
+
+        const seriesVals = { 1: v1, 2: v2, 3: v3 };
+        const xVal = seriesVals[selectedXSeries];
+        const yVal = seriesVals[selectedYSeries];
+
+        if (xVal !== null && yVal !== null) {
+          chartPoints.push({ x: xVal, y: yVal });
+        }
+      }
+
+      const xBounds = getSeriesRangeBounds(selectedXSeries, b3, b4, c3, c4, d3, d4);
+      const yBounds = getSeriesRangeBounds(selectedYSeries, b3, b4, c3, c4, d3, d4);
+
+      drawRangeChart(selectedXSeries, selectedYSeries, xBounds, yBounds, chartPoints);
+    }
+
+    function initCorrelationChart() {
+      // Nút chọn trục X
+      document.querySelectorAll("#rc_xaxis_buttons .series-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nextX = parseInt(btn.dataset.series, 10);
+          if (!nextX) return;
+          if (nextX === selectedYSeries) {
+            selectedYSeries = selectedXSeries;
+          }
+          selectedXSeries = nextX;
+          updateAxisButtonStates();
+          updateCorrelationChartFromDOM();
+        });
+      });
+
+      // Nút chọn trục Y
+      document.querySelectorAll("#rc_yaxis_buttons .series-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const nextY = parseInt(btn.dataset.series, 10);
+          if (!nextY) return;
+          if (nextY === selectedXSeries) {
+            selectedXSeries = selectedYSeries;
+          }
+          selectedYSeries = nextY;
+          updateAxisButtonStates();
+          updateCorrelationChartFromDOM();
+        });
+      });
+
+      // Theo dõi thay đổi DOM khi server trả kết quả tính toán về bảng #rc_std_body
+      const stdBody = document.getElementById("rc_std_body");
+      if (stdBody) {
+        const observer = new MutationObserver(() => {
+          updateCorrelationChartFromDOM();
+        });
+        observer.observe(stdBody, {
+          childList: true,
+          subtree: true,
+          characterData: true
+        });
+      }
+
+      // Lắng nghe thay đổi trực tiếp trên các ô nhập liệu trong tab Range Calib
+      const tabRange = document.getElementById("tab-range");
+      if (tabRange) {
+        tabRange.addEventListener("input", () => {
+          updateCorrelationChartFromDOM();
+        });
+      }
+
+      // Vẽ lại khi chuyển sang tab Range Calib hoặc thay đổi kích thước cửa sổ
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (btn.dataset.tab === "tab-range") {
+            requestAnimationFrame(updateCorrelationChartFromDOM);
+          }
+        });
+      });
+
+      window.addEventListener("resize", updateCorrelationChartFromDOM);
+
+      updateAxisButtonStates();
+      updateCorrelationChartFromDOM();
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initCorrelationChart);
+    } else {
+      initCorrelationChart();
+    }
+  })();
+</script>
+</body>
+</html>
