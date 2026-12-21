@@ -3,7 +3,7 @@ services:
     build:
       context: .
       dockerfile: dockerfile
-    container_name: engineering-calculator-backend
+    container_name: engineering-calculator
     restart: unless-stopped
     environment:
       - NODE_ENV=production
